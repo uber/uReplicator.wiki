@@ -2,14 +2,14 @@
 # OVERVIEW
 Current Mirror Maker design is using the Kafka high level consumer to consume data from multiple regional kafka clusters and produce to aggregation kafka cluster, thus whenever a regional kafka broker is having issue, it will cause rebalancing happens across all the currently serving topics. And this will have undesired consequence: affecting the entire cluster/ existing topics. To be specific, the current problems are as below:
 
-# Problems:
-### Rebalancing (High Level Consumer):
-happens sporadically -no reason
-affects the entire cluster, maybe just one topic/partition is having issue (e.g. leader change, gc issue/ zookeeper connection died, cannot catch up)
-takes time to recover, whole cluster will die after 32 retry temps    
-Bugs - it could happen that one consumer falls off the grid (not owning any partition, but no one else takes care)
-Metadata problem: might brings down entire cluster (e.g. one topic not exists)
-Restart required - when new topic gets whitelists
+* Problems:
+ * Rebalancing (High Level Consumer):
+   * happens sporadically -no reason
+    * affects the entire cluster, maybe just one topic/partition is having issue (e.g. leader change, gc issue/zookeeper connection died, cannot catch up)
+     * takes time to recover, whole cluster will die after 32 retry temps    
+      * Bugs - it could happen that one consumer falls off the grid (not owning any partition, but no one else takes care)
+      * Metadata problem: might brings down entire cluster (e.g. one topic not exists)
+ * Restart required - when new topic gets whitelists
 
 # GOALS
 **Stable MM**: Rebalancing only during startup (when a node is added/ deleted)
