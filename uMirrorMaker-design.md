@@ -12,27 +12,31 @@ Current Mirror Maker design is using the Kafka high level consumer to consume da
  * Restart required - when new topic gets whitelists
 
 # GOALS
-**Stable MM**: Rebalancing only during startup (when a node is added/ deleted)
-**Simple operations**: easy to scale up cluster, no server restart for whitelisting topics
-**High throughput**: max offset lag is consistently 0.
-**Time SLA** (~5min)
-**Dynamic whitelisting**: don’t need to restart the Mirror Maker when adding a new topic
+1. Stable MM: Rebalancing only during startup (when a node is added/ deleted)
+2. Simple operations: easy to scale up cluster, no server restart for whitelisting topics
+3. High throughput: max offset lag is consistently 0.
+4. Time SLA (~5min)
+5. Dynamic whitelisting: don’t need to restart the Mirror Maker when adding a new topic
 
 *Good to have: auditing capability (might be Chaperone integration)
 
 # ORIGINAL MM DESIGN 
 Original Mirror Maker utilizes high level consumer to handle the message reading. It relies on the ZookeeperConsumerConnector to listen to the partition leader change etc. and signal consumer group to rebalance accordingly.
 
+![](https://lh3.googleusercontent.com/LYMuVGj4LPADWGalczWYEsV2E8S3jM97ZWEaywQd07J51UUYJTbRw4p8ha80uwaJG61umevLqXQf_LDq8I-V-Fb2NoFYkEYlb-ZYD8N6jwfu7p5jRMsjbLjdyx6CT8NU8m55gVHcuyFNfvvo7XYfzKfGEWD7NUOrksePXP6UBtw2v1RiJNM-ZUTdlFn-8UCVpKFxRu5A5CU3MgJP4O0ct9O2xtKZdUFpnGMzm3Q8dVriHBCxIZSs_wNGNtcfbsZCF6ZOQuDvkIPgY0L2R05fJ0PAd29_jWs5ndUP1v_6OOB_CyaOva7PyrIlPUo0LedM__v10De1HePsA9qfXmuCkMatPsXMOq1-f6WWKhmkBoaAbvFMq30NKP-p-0t7GO0FZjBHnny-aNKMm_d12sn2Kx6ALzs4sxGrOuhHKhqmnZsVIOTkB0NqKuocbnyORExD-BqbJQGRHZUFwAjhcFhteDcOE6IR4C5u1AhIfgjM2pKdGnxD08PBY7iqQkICfUIWVPZMmf0mvpEKq2kJdgIBmYCsxSXdjWDxgD5dzGV9TeZquPBiQd-X4DjXloSsqRLASlPYO8T-S8KW16BXSYbI_18uM7tLww=w2200-h1136-no)
+
 * the gray part is what we want to replace in MM 2.0
+
 In ZookeeperConsumerConnector, it handles consumers interaction with zookeeper, including the rebalancing, leader change, etc.
 
 
 # PROPOSED DESIGN
 ### Helix Controller
-Helix is a generic cluster management framework used for the automatic management of partitioned, replicated and distributed resources hosted on a cluster of nodes. Helix automates reassignment of resources in the face of node failure and recovery, cluster expansion, and reconfiguration.
+[Helix](http://helix.apache.org/) is a generic cluster management framework used for the automatic management of partitioned, replicated and distributed resources hosted on a cluster of nodes. Helix automates reassignment of resources in the face of node failure and recovery, cluster expansion, and reconfiguration.
 In our case, we define each topic as a helix resource and each topic partition as a helix partition. For controller, we register OnlineOffline StateModel and customized balance logic. For IdealStates, we need to specify the topic partition to a MM worker, which will consume the stream and produce to destination kafka cluster.
 For helix participant, which is Mirror Maker workers in our case, will take care of getting call from helix to start/stop consume topic/partition. Helix controller will listen to external request to add or delete a topic and send that request to corresponding worker.
-Simple Consumer in Mirror Maker 
+
+### Simple Consumer in Mirror Maker 
 To fully address the rebalancing caused by high level consumer, we decide to go with simple consumer which will support the automatic new topic adding and won’t affect the existing topics when partition leaders changed or new partition added. 
 
 
