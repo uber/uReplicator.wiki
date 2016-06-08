@@ -24,8 +24,7 @@ Current Mirror Maker design is using the Kafka high level consumer to consume da
 Original Mirror Maker utilizes high level consumer to handle the message reading. It relies on the ZookeeperConsumerConnector to listen to the partition leader change etc. and signal consumer group to rebalance accordingly.
 
 ![](https://lh3.googleusercontent.com/LYMuVGj4LPADWGalczWYEsV2E8S3jM97ZWEaywQd07J51UUYJTbRw4p8ha80uwaJG61umevLqXQf_LDq8I-V-Fb2NoFYkEYlb-ZYD8N6jwfu7p5jRMsjbLjdyx6CT8NU8m55gVHcuyFNfvvo7XYfzKfGEWD7NUOrksePXP6UBtw2v1RiJNM-ZUTdlFn-8UCVpKFxRu5A5CU3MgJP4O0ct9O2xtKZdUFpnGMzm3Q8dVriHBCxIZSs_wNGNtcfbsZCF6ZOQuDvkIPgY0L2R05fJ0PAd29_jWs5ndUP1v_6OOB_CyaOva7PyrIlPUo0LedM__v10De1HePsA9qfXmuCkMatPsXMOq1-f6WWKhmkBoaAbvFMq30NKP-p-0t7GO0FZjBHnny-aNKMm_d12sn2Kx6ALzs4sxGrOuhHKhqmnZsVIOTkB0NqKuocbnyORExD-BqbJQGRHZUFwAjhcFhteDcOE6IR4C5u1AhIfgjM2pKdGnxD08PBY7iqQkICfUIWVPZMmf0mvpEKq2kJdgIBmYCsxSXdjWDxgD5dzGV9TeZquPBiQd-X4DjXloSsqRLASlPYO8T-S8KW16BXSYbI_18uM7tLww=w2200-h1136-no)
-
-->the gray part is what we want to replace in MM 2.0<-
+-> the gray part is what we want to replace in MM 2.0 <-
 
 In ZookeeperConsumerConnector, it handles consumers interaction with zookeeper, including the rebalancing, leader change, etc.
 
@@ -44,12 +43,12 @@ To fully address the rebalancing caused by high level consumer, we decide to go 
 
 ### Terminology corresponding to helix
 
-Kafka World | Helix World
-------------|------------
-Kafka Topic | Helix Resource
-Kafka Topic Partition | Helix Partition
-Mirrormaker Controller | Helix Controller
-Mirrormaker Worker | Helix Participant
+|Kafka World | Helix World|
+|:------------|:------------|
+|Kafka Topic | Helix Resource|
+|Kafka Topic Partition | Helix Partition|
+|Mirrormaker Controller | Helix Controller|
+|Mirrormaker Worker | Helix Participant|
 
 
 ### Topic partition assignment
