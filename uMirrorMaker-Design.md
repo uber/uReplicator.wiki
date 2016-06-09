@@ -29,16 +29,15 @@ In ZookeeperConsumerConnector, it handles consumers interaction with zookeeper, 
 
 
 # PROPOSED DESIGN
-## Helix Controller
+## MirrorMaker Controller
+MirrorMaker Controller internally wraps itself up with a helix controller and handles all the cluster management workload.
+
+### Helix Controller
 [Helix](http://helix.apache.org/) is a generic cluster management framework used for the automatic management of partitioned, replicated and distributed resources hosted on a cluster of nodes. Helix automates reassignment of resources in the face of node failure and recovery, cluster expansion, and reconfiguration.
-In our case, we define each topic as a helix resource and each topic partition as a helix partition. For controller, we register OnlineOffline StateModel and customized balance logic. For IdealStates, we need to specify the topic partition to a MM worker, which will consume the stream and produce to destination kafka cluster.
-For helix participant, which is Mirror Maker workers in our case, will take care of getting call from helix to start/stop consume topic/partition. Helix controller will listen to external request to add or delete a topic and send that request to corresponding worker.
 
-## Simple Consumer in Mirror Maker 
-To fully address the rebalancing caused by high level consumer, we decide to go with simple consumer which will support the automatic new topic adding and won’t affect the existing topics when partition leaders changed or new partition added. 
+In this design, we use helix to manage all the nodes in the cluster and also the topic partitions assignment. We define each kafka topic as one helix resource and each kafka topic partition as a helix partition. Helix Controller will register OnlineOffline StateModel and customized balance logic to manage worker nodes and topic partitions assignment. The IdealStates defined in helix is the real topic partition mapping for mirrormaker workers, which will consume from the source kafka stream and produce to destination kafka cluster.
 
-![](https://lh3.googleusercontent.com/TNTyFdJoc78LYnFqM9o7Bhp9zLabhRNSFJS1oxVUQBfReYvkMgwDO946d1Gtyh41DFRrb8wKVazlJv7LyWCQHTR4qDpLzzxMcL-nocAFZvA5rb8Qw5r-kDVs6Z4IsQLR7xH7tYq7WP_VS-HzKREQCwsNSeJQjZSCG6fbt70TSFGCoEV1fUWnNvLgBd4X6fbpp7sXwnKlylWl8eZYZbQGXgcwCCjwrefnJbx_Tb8YBzCdBx0xeXwY3-zLOtOaXuotOqnLe6HiWMiqtsP55KnLwrMKz0h7ALTLM6oZJJr8u_fWOQ23SPQESNCgu0rvkE7pwckU40e4DpXogGa0d7LKbJq-uhB67_SrWK62pCvou4g3EvUjAmC54M0eyf_IY2N6Kvab5KtQIqeql1dQ60NzSREVh_zHh9Gkkfo4z_nf5dNZrh95ONfjBYioeI1Zt--XxH-jgq2rLExGIOx7AF1P7sJ2gd18RCuMKIDZo2nupxJjDMnb11LjyCcVBwCXoVwxCzOV92L-oaa74DDK3U7hGBxjXygkzXWvpWUwnrmKqI420q3o8Kg8v_Gj3VeQKf-9-YxAo4D-gE7OmG0DNK6_u3D_kLPt_w=w2016-h1178-no)
-
+As a cluster manager, Helix controller also exposes REST endpoint to accept request to add/update/delete a topic.
 
 ### Terminology corresponding to helix
 
@@ -50,7 +49,15 @@ To fully address the rebalancing caused by high level consumer, we decide to go 
 |Mirrormaker Worker | Helix Participant|
 
 
-### Topic partition assignment
+## MirrorMaker Worker
+MirrorMaker worker registers itself as a helix participant. Worker accepts requests from controller to start/stop consuming for a particular topic partition. 
+
+### Simple Consumer in MirrorMaker Worker
+To fully address the rebalancing caused by high level consumer, we decide to go with simple consumer which will support the automatic new topic adding and won’t affect the existing topics when partition leaders changed or new partition added. 
+
+![](https://lh3.googleusercontent.com/TNTyFdJoc78LYnFqM9o7Bhp9zLabhRNSFJS1oxVUQBfReYvkMgwDO946d1Gtyh41DFRrb8wKVazlJv7LyWCQHTR4qDpLzzxMcL-nocAFZvA5rb8Qw5r-kDVs6Z4IsQLR7xH7tYq7WP_VS-HzKREQCwsNSeJQjZSCG6fbt70TSFGCoEV1fUWnNvLgBd4X6fbpp7sXwnKlylWl8eZYZbQGXgcwCCjwrefnJbx_Tb8YBzCdBx0xeXwY3-zLOtOaXuotOqnLe6HiWMiqtsP55KnLwrMKz0h7ALTLM6oZJJr8u_fWOQ23SPQESNCgu0rvkE7pwckU40e4DpXogGa0d7LKbJq-uhB67_SrWK62pCvou4g3EvUjAmC54M0eyf_IY2N6Kvab5KtQIqeql1dQ60NzSREVh_zHh9Gkkfo4z_nf5dNZrh95ONfjBYioeI1Zt--XxH-jgq2rLExGIOx7AF1P7sJ2gd18RCuMKIDZo2nupxJjDMnb11LjyCcVBwCXoVwxCzOV92L-oaa74DDK3U7hGBxjXygkzXWvpWUwnrmKqI420q3o8Kg8v_Gj3VeQKf-9-YxAo4D-gE7OmG0DNK6_u3D_kLPt_w=w2016-h1178-no)
+
+## Topic Partition Assignment Management
 Controller has the global view of number of mirrormaker workers and the information about topics to be copied.
 Controller assigns topic partitions equally across all the available mirrormaker workers.
 Controller internally uses helix to store topic partitions assignment in zookeeper.
@@ -76,11 +83,11 @@ Note: if enabled auto topic whitelisting, topic expansion in mirrormaker will ha
 
 **Add/Remove new mirrormaker worker**
 
-Mirrormaker controller register a listener on live mirrormaker instance change. So whenever there is mirrormaker workers added/removed, this listener will wake up and schedule a rebalance job with a configurable delay(usually 2 minutes). After 2 minutes, the rebalance job kicks off and checks the current cluster status to see if we really need to do rebalance here. By adding fixed delay here, controller won't do rebalance when there is zookeeper disconnection/reconnection issue or rolling restarting mirrormaker workers. So rebalancing only happens when there is actual machine added or failure scenario.
+Mirrormaker controller register a listener on live mirrormaker instance change. So whenever there is mirrormaker workers added/removed, this listener will be notified and schedule a rebalance job with a configurable delay(default is 2 minutes). After 2 minutes, the rebalance job kicks off and checks the current cluster status to see if rebalance should happen or not. By adding fixed delay here, controller won't do rebalance when there is zookeeper disconnection/reconnection issue or rolling restarting mirrormaker workers. So rebalancing only happens when there is actual machine added or failure scenario.
 
 ### Cluster Changes
-Usually in production, we deploy 3 controllers, 1 of them is the leader. All the mirrormaker workers will join the cluster helix participants and wait for the topic partitions assignment.
-Whenever new mirrormaker workers added or old mirrormaker workers removed, controller will detect this and rebalance the cluster accordingly.
+Usually in production, we deploy 3 controllers, 1 of them is the leader. All the mirrormaker workers will join the cluster as helix participants and wait for the topic partitions assignment.
+Whenever new mirrormaker workers added or old mirrormaker workers got removed, controller will detect this and rebalance the cluster accordingly.
 
 ### Cluster status monitoring/validation.
 Controller will periodically check current idealStates and externalView to make sure they are aligned and report mismatching topics and partitions to metrics.
