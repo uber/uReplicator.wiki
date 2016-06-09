@@ -66,7 +66,7 @@ For each partition to worker assignment, worker will get an offline to online st
 For each partition deleted from assignment, worker will get and online to offline state transition notification and remove this partition from its consumer.
 Then the mirrormaker worker will get an offline to online notification and become online to consume data and produce to aggregation cluster then.
 
-### Cluster Management
+### Common Cluster Behavior
 **Add new topic**
 
 When adding a new topic to controller, the controller will assign each partition to the worker currently serving minimum number of partitions.
@@ -85,9 +85,9 @@ Note: if enabled auto topic whitelisting, topic expansion in mirrormaker will ha
 
 Mirrormaker controller register a listener on live mirrormaker instance change. So whenever there is mirrormaker workers added/removed, this listener will be notified and schedule a rebalance job with a configurable delay(default is 2 minutes). After 2 minutes, the rebalance job kicks off and checks the current cluster status to see if rebalance should happen or not. By adding fixed delay here, controller won't do rebalance when there is zookeeper disconnection/reconnection issue or rolling restarting mirrormaker workers. So rebalancing only happens when there is actual machine added or failure scenario.
 
-### Cluster Changes
+### Cluster Expansion/Shrinking
 Usually in production, we deploy 3 controllers, 1 of them is the leader. All the mirrormaker workers will join the cluster as helix participants and wait for the topic partitions assignment.
-Whenever new mirrormaker workers added or old mirrormaker workers got removed, controller will detect this and rebalance the cluster accordingly.
+Whenever new mirrormaker workers added or existed mirrormaker workers got removed, controller will detect this and rebalance the cluster accordingly.
 
 ### Cluster status monitoring/validation.
 Controller will periodically check current idealStates and externalView to make sure they are aligned and report mismatching topics and partitions to metrics.
