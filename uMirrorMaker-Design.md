@@ -16,7 +16,6 @@ Current Mirror Maker design is using the Kafka high level consumer to consume da
 2. Simple operations: easy to scale up cluster, no server restart for whitelisting topics
 3. High throughput: max offset lag is consistently 0.
 4. Time SLA (~5min)
-5. Dynamic whitelisting: don’t need to restart the Mirror Maker when adding a new topic
 
 *Good to have: auditing capability (might be Chaperone integration)
 
@@ -86,7 +85,3 @@ Whenever new mirrormaker workers added or old mirrormaker workers removed, contr
 ### Cluster status monitoring/validation.
 Controller will periodically check current idealStates and externalView to make sure they are aligned and report mismatching topics and partitions to metrics.
 Controller has option to create Kafka observer, which will periodically fetch topics information from Kafka. In this case, controller will also compare topic info from Kafka brokers with controller assignment. If the number of partitions assigned is different from what broker has, controller will report mismatch topics and partitions metrics.
-
-
-
-[C-1] http://www.slideshare.net/JonBringhurst/kafka-audit-kafka-meetup-january-27th-2015 
