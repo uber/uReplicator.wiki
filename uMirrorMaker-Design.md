@@ -88,10 +88,6 @@ Controller will periodically check current idealStates and externalView to make 
 Controller has option to create Kafka observer, which will periodically fetch topics information from Kafka. In this case, controller will also compare topic info from Kafka brokers with controller assignment. If the number of partitions assigned is different from what broker has, controller will report mismatch topics and partitions metrics.
 
 
-## Mirrormaker 2.0
-As mentioned above, the main issue in old MirrorMaker is because of the high-level consumer, which has the rebalancing issue. And in MirrorMaker 2.0, it delegates the topic-partition assignment to Helix controller, so each MirrorMaker worker just needs to listen to the Helix controller requests after it registers itself as a Helix participant to Helix manager.
-
-
 # Chaperone integration
 ### Introduction (what is Chaperone)
 
