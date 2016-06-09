@@ -23,7 +23,7 @@ Current Mirror Maker design is using the Kafka high level consumer to consume da
 Original Mirror Maker utilizes high level consumer to handle the message reading. It relies on the ZookeeperConsumerConnector to listen to the partition leader change etc. and signal consumer group to rebalance accordingly.
 
 ![](https://lh3.googleusercontent.com/kPH7QrasoFGPcXyM3s3f0pHmag0Ae-AJjjWek-nugWgmOHm50JAZX-5xy6UMw9uoCKVrqPx9nMrfGa1iNBiVXckBRuxpA1zenOG9y_KH6E8USR-FrKpye5jJ58uflJJyPYxHDUSmfRdYT_3aUxiVKWV43rdcV1nOvus6owyGaW-FVv0Q7sxTYQ1KNMZWqBIj__mPiMM2q5MD2ihS8INbh9F-8bJp578AIIWFl3kpbprAO2tWHvUYOueard_JmTAfh7-nOQKpte75ZAouUzHn1aTTmN9tY6Xi86E3z2YEYuAadaq3_DN0H83FfWwbIRLfBxyhDcTpCR8zm_0y0dLAEnE8AiSxxa2EWqIq4tI_PnxPlwp-m_Y6hvJpg81OvWD5wNURdVTr4klwyodYBnJMyKKXI3dDM1s3z7ddc_63nrSPNAILTYrLqebTxMfvAm-xiR3FyOARz9Ey8IGd_u8fWOghyTa8uAxvvVM8PdJ0UFLeDvkQhZfHOjiPxpVuecj-tlV5tRUlf6vSzxhJ3E1_VZON4xwfDl6v0x6buSVxk7NGsVcgVTQiw65b7gPL1cAnvgGGuhEv2fZ771hGVF94fGqSkEUfJQ=w2200-h1136-no)
--> the gray part is what we want to replace in MM 2.0 <-
+the gray part is what we want to replace in MM 2.0
 
 In ZookeeperConsumerConnector, it handles consumers interaction with zookeeper, including the rebalancing, leader change, etc.
 
