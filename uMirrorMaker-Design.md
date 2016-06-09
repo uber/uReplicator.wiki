@@ -22,7 +22,7 @@ Current Mirror Maker design is using the Kafka high level consumer to consume da
 # ORIGINAL MM DESIGN 
 Original Mirror Maker utilizes high level consumer to handle the message reading. It relies on the ZookeeperConsumerConnector to listen to the partition leader change etc. and signal consumer group to rebalance accordingly.
 
-![](https://lh3.googleusercontent.com/kPH7QrasoFGPcXyM3s3f0pHmag0Ae-AJjjWek-nugWgmOHm50JAZX-5xy6UMw9uoCKVrqPx9nMrfGa1iNBiVXckBRuxpA1zenOG9y_KH6E8USR-FrKpye5jJ58uflJJyPYxHDUSmfRdYT_3aUxiVKWV43rdcV1nOvus6owyGaW-FVv0Q7sxTYQ1KNMZWqBIj__mPiMM2q5MD2ihS8INbh9F-8bJp578AIIWFl3kpbprAO2tWHvUYOueard_JmTAfh7-nOQKpte75ZAouUzHn1aTTmN9tY6Xi86E3z2YEYuAadaq3_DN0H83FfWwbIRLfBxyhDcTpCR8zm_0y0dLAEnE8AiSxxa2EWqIq4tI_PnxPlwp-m_Y6hvJpg81OvWD5wNURdVTr4klwyodYBnJMyKKXI3dDM1s3z7ddc_63nrSPNAILTYrLqebTxMfvAm-xiR3FyOARz9Ey8IGd_u8fWOghyTa8uAxvvVM8PdJ0UFLeDvkQhZfHOjiPxpVuecj-tlV5tRUlf6vSzxhJ3E1_VZON4xwfDl6v0x6buSVxk7NGsVcgVTQiw65b7gPL1cAnvgGGuhEv2fZ771hGVF94fGqSkEUfJQ=w2200-h1136-no)
+![](https://github.com/uber/umirrormaker/blob/master/wiki/images/Original%20MM%20Design.png)
 the gray part is what we want to replace in MM 2.0
 
 In ZookeeperConsumerConnector, it handles consumers interaction with zookeeper, including the rebalancing, leader change, etc.
@@ -55,7 +55,7 @@ MirrorMaker worker registers itself as a helix participant. Worker accepts reque
 ### Simple Consumer in MirrorMaker Worker
 To fully address the rebalancing caused by high level consumer, we decide to go with simple consumer which will support the automatic new topic adding and won’t affect the existing topics when partition leaders changed or new partition added. 
 
-![](https://lh3.googleusercontent.com/TNTyFdJoc78LYnFqM9o7Bhp9zLabhRNSFJS1oxVUQBfReYvkMgwDO946d1Gtyh41DFRrb8wKVazlJv7LyWCQHTR4qDpLzzxMcL-nocAFZvA5rb8Qw5r-kDVs6Z4IsQLR7xH7tYq7WP_VS-HzKREQCwsNSeJQjZSCG6fbt70TSFGCoEV1fUWnNvLgBd4X6fbpp7sXwnKlylWl8eZYZbQGXgcwCCjwrefnJbx_Tb8YBzCdBx0xeXwY3-zLOtOaXuotOqnLe6HiWMiqtsP55KnLwrMKz0h7ALTLM6oZJJr8u_fWOQ23SPQESNCgu0rvkE7pwckU40e4DpXogGa0d7LKbJq-uhB67_SrWK62pCvou4g3EvUjAmC54M0eyf_IY2N6Kvab5KtQIqeql1dQ60NzSREVh_zHh9Gkkfo4z_nf5dNZrh95ONfjBYioeI1Zt--XxH-jgq2rLExGIOx7AF1P7sJ2gd18RCuMKIDZo2nupxJjDMnb11LjyCcVBwCXoVwxCzOV92L-oaa74DDK3U7hGBxjXygkzXWvpWUwnrmKqI420q3o8Kg8v_Gj3VeQKf-9-YxAo4D-gE7OmG0DNK6_u3D_kLPt_w=w2016-h1178-no)
+![](https://github.com/uber/umirrormaker/blob/master/wiki/images/Simple%20Consumer%20in%20MirrorMaker%20Worker.png)
 
 ## Topic Partition Assignment Management
 Controller has the global view of number of mirrormaker workers and the information about topics to be copied.
