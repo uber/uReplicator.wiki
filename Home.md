@@ -1,1 +1,1 @@
-Welcome to the umirrormaker wiki!
+Welcome to the uMirrorMaker Wiki!
