@@ -88,16 +88,5 @@ Controller will periodically check current idealStates and externalView to make 
 Controller has option to create Kafka observer, which will periodically fetch topics information from Kafka. In this case, controller will also compare topic info from Kafka brokers with controller assignment. If the number of partitions assigned is different from what broker has, controller will report mismatch topics and partitions metrics.
 
 
-# Chaperone integration
-### Introduction (what is Chaperone)
-
-Chaperone is the Kafka Audit System built in Uber. The high level design follows [C-1], but is adjusted to address the particular scalability and accuracy challenges rising from Uber’s global scale. This system provides message flow and lag monitoring for all the topics in our kafka pipeline from end to end. Given the extensive visibility, we can locate issue very quickly and quantify the impact on data quality if necessary.
-
-There are two types of components in the audit system, i.e. AuditLibrary and AuditService. The former one is embedded into other systems to audit messages; while, the latter one is standalone process that keeps consuming messages from kafka brokers to do auditing. Currently, Chaperone has been deployed to audit messages from kafka-rest-proxy, regional and aggregate kafka tiers. All these metrics are stored into database, and topic owners can query them through a web service to check whether their topics are well-served.
-
-### Future plans of integrating with Mirrormaker
-
-It’s always better to extend the visibility of Chaperone without sacrificing auditing accuracy. Thus, as our next step, we will put AuditLibrary into MirrorMaker in order that we can tell which particular mirroring channel has lost or duplicated messages.
-
 
 [C-1] http://www.slideshare.net/JonBringhurst/kafka-audit-kafka-meetup-january-27th-2015 
