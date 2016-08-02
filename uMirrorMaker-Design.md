@@ -1,45 +1,44 @@
-
-# OVERVIEW
-Current Mirror Maker design is using the Kafka high level consumer to consume data from multiple regional kafka clusters and produce to aggregation kafka cluster, thus whenever a regional kafka broker is having issue, it will cause rebalancing happens across all the currently serving topics. And this will have undesired consequence: affecting the entire cluster/ existing topics. To be specific, the current problems are as below:
+# Background
+The current Kafka MirrorMaker design uses the Kafka high-level consumer to consume data from multiple regional Kafka clusters and produce to an aggregation Kafka cluster. This means that whenever a regional Kafka broker has an issue, it causes rebalancing across all the currently serving topics. Some undesired consequences come along with that, affecting the entire cluster and existing topics. To be specific, the current problems are below:
 
 * Problems:
- * Rebalancing (High Level Consumer):
-   * happens sporadically -no reason
-    * affects the entire cluster, maybe just one topic/partition is having issue (e.g. leader change, gc issue/zookeeper connection died, cannot catch up)
-     * takes time to recover, whole cluster will die after 32 retry temps    
-      * Bugs - it could happen that one consumer falls off the grid (not owning any partition, but no one else takes care)
-      * Metadata problem: might brings down entire cluster (e.g. one topic not exists)
- * Restart required - when new topic gets whitelists
+ * Rebalancing (High-level consumer):
+    * Happens sporadically for no reason
+    * Affects the entire cluster even when just one topic/partition undergoes an issue (e.g., leader change, gc issue/zookeeper connection died, cannot catch up)
+     * Takes time to recover, and whole cluster will die after 32 retry temps    
+     * Bugs - it could happen that one consumer falls off the grid (not owning any partition, but no one else takes care)
+     * Metadata problem: might brings down entire cluster (e.g. one topic not exists)
+ * Restart required when new topic gets whitelists
 
-# GOALS
-1. Stable MM: Rebalancing only during startup (when a node is added/ deleted)
-2. Simple operations: easy to scale up cluster, no server restart for whitelisting topics
-3. High throughput: max offset lag is consistently 0.
-4. Time SLA (~5min)
-
-*Good to have: auditing capability (might be Chaperone integration)
-
-# ORIGINAL MM DESIGN 
-Original Mirror Maker utilizes high level consumer to handle the message reading. It relies on the ZookeeperConsumerConnector to listen to the partition leader change etc. and signal consumer group to rebalance accordingly.
+# Kafka MirrorMaker's Design
+The original MirrorMaker tool shipped with Kafka (as of 0.8.2) uses the high-level consumer to handle message reading. It relies on the ZookeeperConsumerConnector to listen to the partition for issues like leader change, etc., and signal consumer group to rebalance accordingly.
 
 ![](https://github.com/uber/umirrormaker/blob/master/wiki/images/Original%20MM%20Design.png)
-the gray part is what we want to replace in MM 2.0
+The gray part is what we want to replace with uMirrorMaker.
 
-In ZookeeperConsumerConnector, it handles consumers interaction with zookeeper, including the rebalancing, leader change, etc.
+ZookeeperConsumerConnector handles consumers' interaction with Zookeeper, including rebalancing, leader change, etc.
+
+# Goals of uMirrorMaker
+1. Stable mirroring: Rebalancing only during startup (when a node is added/ deleted)
+2. Simple operations: Easy to scale up cluster, no server restart for whitelisting topics
+3. High throughput: Max offset lag is consistently 0
+4. Time SLA: ~5min
+
+*Good to have: Auditing capability (might be Chaperone integration)
 
 
-# PROPOSED DESIGN
-## MirrorMaker Controller
-MirrorMaker Controller internally wraps itself up with a helix controller and handles all the cluster management workload.
+# Proposed uMirrorMaker Design
+## uMirrorMaker Controller
+The uMirrorMaker controller internally wraps itself up with a Helix controller and handles all the cluster management workload.
 
 ### Helix Controller
-[Helix](http://helix.apache.org/) is a generic cluster management framework used for the automatic management of partitioned, replicated and distributed resources hosted on a cluster of nodes. Helix automates reassignment of resources in the face of node failure and recovery, cluster expansion, and reconfiguration.
+[Helix](http://helix.apache.org/) is a generic cluster management framework used for the automatic management of partitioned, replicated, and distributed resources hosted on a cluster of nodes. Helix automates reassignment of resources in the face of node failure and recovery, cluster expansion, and reconfiguration.
 
-In this design, we use helix to manage all the nodes in the cluster and also the topic partitions assignment. We define each kafka topic as one helix resource and each kafka topic partition as a helix partition. Helix Controller will register OnlineOffline StateModel and customized balance logic to manage worker nodes and topic partitions assignment. The IdealStates defined in helix is the real topic partition mapping for mirrormaker workers, which will consume from the source kafka stream and produce to destination kafka cluster.
+In this design, we use Helix to manage all the nodes in the cluster and assign topic partitions. We define each Kafka topic as one Helix resource and each Kafka topic partition as a Helix partition. Helix controller registers OnlineOffline StateModel and customized balance logic to manage worker nodes and topic partitions assignment. The IdealStates defined in Helix is the real topic partition mapping for uMirrorMaker workers, which consumes from the source Kafka stream and produces to the destination Kafka cluster.
 
-As a cluster manager, Helix controller also exposes REST endpoint to accept request to add/update/delete a topic.
+As a cluster manager, Helix controller also exposes REST endpoints to accept requests to add/update/delete a topic.
 
-### Terminology corresponding to helix
+### Helix Terminology Map
 
 |Kafka World | Helix World|
 |:------------|:------------|
@@ -49,22 +48,22 @@ As a cluster manager, Helix controller also exposes REST endpoint to accept requ
 |Mirrormaker Worker | Helix Participant|
 
 
-## MirrorMaker Worker
-MirrorMaker worker registers itself as a helix participant. Worker accepts requests from controller to start/stop consuming for a particular topic partition. 
+## uMirrorMaker Worker
+A uMirrorMaker worker registers itself as a Helix participant. The worker accepts requests from the controller to start/stop consuming for a particular topic partition. 
 
-### Simple Consumer in MirrorMaker Worker
-To fully address the rebalancing caused by high level consumer, we decide to go with simple consumer which will support the automatic new topic adding and won’t affect the existing topics when partition leaders changed or new partition added. 
+### Simple Consumer in uMirrorMaker Worker
+To fully address the rebalancing caused by the high-level consumer, we use Simple Consumer. It supports the automatic new topic adding and won’t affect the existing topics when partition leaders change or a new partition gets added. 
 
 ![](https://github.com/uber/umirrormaker/blob/master/wiki/images/Simple%20Consumer%20in%20MirrorMaker%20Worker.png)
 
 ## Topic Partition Assignment Management
-Controller has the global view of number of mirrormaker workers and the information about topics to be copied.
-Controller assigns topic partitions equally across all the available mirrormaker workers.
-Controller internally uses helix to store topic partitions assignment in zookeeper.
-Topic partitions assignment will be distributed to each mirrormaker worker as state transitions through helix.
-For each partition to worker assignment, worker will get an offline to online state transition notification and add the corresponding topic partition to its own simple consumer.
-For each partition deleted from assignment, worker will get and online to offline state transition notification and remove this partition from its consumer.
-Then the mirrormaker worker will get an offline to online notification and become online to consume data and produce to aggregation cluster then.
+The controller has the global view of number of uMirrorMaker workers and the information about topics to be copied.
+Controller assigns topic partitions equally across all the available uMirrorMaker workers.
+Internally, it uses Helix to store topic partitions' assignment in Zookeeper.
+The assignment of topic partitions is distributed to each uMirrorMaker worker as state transitions through Helix.
+For each partition to worker assignment, the worker gets an offline to online state transition notification and adds the corresponding topic partition to its own simple consumer.
+For each partition deleted from the assignment, the worker gets an online to offline state transition notification and removes this partition from its consumer.
+Then the uMirrorMaker worker gets an offline to online notification and goes online to consume data and produce to aggregation cluster.
 
 ### Common Cluster Behavior
 **Add new topic**
