@@ -44,50 +44,50 @@ As a cluster manager, Helix controller also exposes REST endpoints to accept req
 |:------------|:------------|
 |Kafka Topic | Helix Resource|
 |Kafka Topic Partition | Helix Partition|
-|Mirrormaker Controller | Helix Controller|
-|Mirrormaker Worker | Helix Participant|
+|MirrorMaker Controller | Helix Controller|
+|MirrorMaker Worker | Helix Participant|
 
 
 ## uMirrorMaker Worker
 A uMirrorMaker worker registers itself as a Helix participant. The worker accepts requests from the controller to start/stop consuming for a particular topic partition. 
 
-### Simple Consumer in uMirrorMaker Worker
-To fully address the rebalancing caused by the high-level consumer, we use Simple Consumer. It supports the automatic new topic adding and won’t affect the existing topics when partition leaders change or a new partition gets added. 
+### SimpleConsumer in uMirrorMaker Worker
+To fully address the rebalancing caused by the high-level consumer, we use SimpleConsumer. It supports the automatic new topic adding and won’t affect the existing topics when partition leaders change or a new partition gets added. 
 
 ![](https://github.com/uber/umirrormaker/blob/master/wiki/images/Simple%20Consumer%20in%20MirrorMaker%20Worker.png)
 
 ## Topic Partition Assignment Management
 The controller has the global view of number of uMirrorMaker workers and the information about topics to be copied.
 Controller assigns topic partitions equally across all the available uMirrorMaker workers.
-Internally, it uses Helix to store topic partitions' assignment in Zookeeper.
+Internally, it uses Helix to store the topic partitions assignment in Zookeeper.
 The assignment of topic partitions is distributed to each uMirrorMaker worker as state transitions through Helix.
-For each partition to worker assignment, the worker gets an offline to online state transition notification and adds the corresponding topic partition to its own simple consumer.
-For each partition deleted from the assignment, the worker gets an online to offline state transition notification and removes this partition from its consumer.
-Then the uMirrorMaker worker gets an offline to online notification and goes online to consume data and produce to aggregation cluster.
+For each partition to worker assignment, the worker gets an offline-to-online state transition notification and adds the corresponding topic partition to its own simple consumer.
+For each partition deleted from the assignment, the worker gets an online-to-offline state transition notification and removes this partition from its consumer.
+Then the uMirrorMaker worker gets an offline-to-online notification and goes online to consume data and produce to aggregation cluster.
 
 ### Common Cluster Behavior
 **Add new topic**
 
-When adding a new topic to controller, the controller will assign each partition to the worker currently serving minimum number of partitions.
-Note: if enabled auto topic whitelisting, controller will auto whitelist topics in both source and destination kafka clusters.
+When you add a new topic to the controller, it assigns each partition to the worker currently serving the minimum number of partitions.
+Note: If auto topic whitelisting is enabled, the controller auto-whitelists topics in both source and destination Kafka clusters.
 
 **Delete existing topic**
 
-When deleting an existing topic from controller, controller will just remove this topic from idealStates. Then corresponding mirrormaker workers will get online to offline transition message and drop those topic partitions.
+When you delete an existing topic from the controller, it removes this topic from idealStates. Then, the corresponding uMirrorMaker workers get online-to-offline transition messages and drop those topic partitions.
 
 **Expand partitions for existing topic**
 
-When expanding a topic in controller, similar to adding new topic, controller assigns expanded partitions use the same mechanism as adding new topic.
-Note: if enabled auto topic whitelisting, topic expansion in mirrormaker will happen automatically.
+When you expand a topic in the controller, it assigns expanded partitions, using the same mechanism as adding new topic.
+Note: If auto topic whitelisting is enabled, topic expansion in uMirrorMaker happens automatically.
 
-**Add/Remove new mirrormaker worker**
+**Add/remove new uMirrorMaker worker**
 
-Mirrormaker controller register a listener on live mirrormaker instance change. So whenever there is mirrormaker workers added/removed, this listener will be notified and schedule a rebalance job with a configurable delay(default is 2 minutes). After 2 minutes, the rebalance job kicks off and checks the current cluster status to see if rebalance should happen or not. By adding fixed delay here, controller won't do rebalance when there is zookeeper disconnection/reconnection issue or rolling restarting mirrormaker workers. So rebalancing only happens when there is actual machine added or failure scenario.
+uMirrorMaker controller registers a listener on live uMirrorMaker instance changes. Whenever uMirrorMaker workers are added/removed, this listener is notified and schedules a rebalance job with a configurable delay (default is 2 minutes). After 2 minutes, the rebalance job starts and checks the current cluster status to determine whether to rebalance. By adding fixed delay here, the controller won't do a rebalance in the presence of Zookeeper disconnection/reconnection issues or rolling restarting uMirrorMaker workers. Rebalancing only happens when a machine is added or during a failure scenario.
 
 ### Cluster Expansion/Shrinking
-Usually in production, we deploy 3 controllers, 1 of them is the leader. All the mirrormaker workers will join the cluster as helix participants and wait for the topic partitions assignment.
-Whenever new mirrormaker workers added or existed mirrormaker workers got removed, controller will detect this and rebalance the cluster accordingly.
+Usually in production, we deploy three controllers, one of which is the leader. All uMirrorMaker workers join the cluster as Helix participants and wait for the topic partitions assignment.
+The controller detects any new uMirrorMaker workers added or existing workers removed and rebalances the cluster accordingly.
 
-### Cluster status monitoring/validation.
-Controller will periodically check current idealStates and externalView to make sure they are aligned and report mismatching topics and partitions to metrics.
-Controller has option to create Kafka observer, which will periodically fetch topics information from Kafka. In this case, controller will also compare topic info from Kafka brokers with controller assignment. If the number of partitions assigned is different from what broker has, controller will report mismatch topics and partitions metrics.
+### Cluster status monitoring/validation
+The controller periodically checks current idealStates and externalView to make sure they are aligned and reports mismatching topics and partitions to metrics.
+The controller has the option to create a Kafka observer, which periodically fetches topic information from Kafka. In this case, the controller also compares topic info from Kafka brokers with the controller assignment. If the number of partitions assigned differs from what a broker has, the controller reports mismatch topics and partitions metrics.
