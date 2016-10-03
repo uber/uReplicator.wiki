@@ -1,6 +1,6 @@
-Welcome to the uMirrorMaker wiki!
+Welcome to the uReplicator wiki!
 
 ## Documentation
-- [Home](https://github.com/uber/umirrormaker/wiki/Home)
-- [QuickStart](https://github.com/uber/umirrormaker/blob/master/README.md)
-- [uMirrorMaker Design](https://github.com/uber/umirrormaker/wiki/uMirrorMaker-Design)
+- [Home](https://github.com/uber/uReplicator/wiki/Home)
+- [QuickStart](https://github.com/uber/uReplicator/blob/master/README.md)
+- [uReplicator Design](https://github.com/uber/uReplicator/wiki/uReplicator-Design)
