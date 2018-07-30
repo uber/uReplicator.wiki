@@ -1,5 +1,5 @@
 ## Code formatting
-Use Google Java Style in eclipse/idea to format the code.
+Use [Google Java Style](https://github.com/google/styleguide) in eclipse/idea to format the code.
 
 ## Dependencies between modules
 The dependencies between the modules should be specified in <dependencyManagement> in parent pom.xml.
