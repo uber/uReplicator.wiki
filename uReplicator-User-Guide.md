@@ -275,7 +275,7 @@ $KAFKA_HOME/bin/kafka-topics.sh --create --zookeeper localhost:2181/cluster2 --t
 - Produce test data
 ```
 docker exec -it devenv bash
-./usr/kafka/produce-data-to-kafka-topic-dummyTopic.sh 
+./produce-data-to-kafka-topic-dummyTopic.sh 
 
 ```
 
@@ -300,7 +300,7 @@ docker-compose -f docker-compose-example4.yml up
 - Produce test data
 ```
 docker exec -it ureplicator_devenv_1 bash;
-./usr/kafka/produce-data-to-kafka-topic-dummyTopic.sh 
+./produce-data-to-kafka-topic-dummyTopic.sh 
 
 ```
 
