@@ -261,9 +261,9 @@ docker run -d --link devenv:devenv -p 9000:9000 --name controller --expose=9000 
 - Start uReplicator Worker
 ```
 docker run -d --link devenv:devenv --name worker ureplicator "worker" \
---consumer.config example/example-consumer.properties \
---producer.config example/example-producer.properties \
---helix.config example/example-helix.properties
+--consumer_config example/example-consumer.properties \
+--producer_config example/example-producer.properties \
+--helix_config example/example-helix.properties
 ```
 
 - Create topic in kafka2. Example 3 enables topic auto-whitelisting, so you don't need to whitelist topics manually. If a topic is in both source and destination Kafka clusters, the controller auto-whitelists the topic and starts copying data.
@@ -2167,7 +2167,7 @@ java -Dlog4j.configuration=file:config/tools-log4j.properties -Xms3g -Xmx3g -Xmn
 **Worker:**
 
 ```
-java -Dlog4j.configuration=file:config/tools-log4j.properties -XX:MaxGCPauseMillis=100 -XX:InitiatingHeapOccupancyPercent=45 -verbose:gc -Xmx5g -Xms5g -XX:+UseG1GC -XX:+PrintGCDetails -XX:+PrintGCTimeStamps -XX:+PrintGCDateStamps -XX:+PrintTenuringDistribution -server -javaagent:./bin/libs/jmxtrans-agent-1.2.4.jar=config/jmxtrans.xml -cp uReplicator-Worker/target/uReplicator-Worker-1.0.0-SNAPSHOT-jar-with-dependencies.jar kafka.mirrormaker.MirrorMakerWorker --cluster.config config/clusters.properties --consumer.config config/consumer.properties --producer.config config/producer.properties --helix.config config/helix.properties --dstzk.config config/dstzk.propertiess
+java -Dlog4j.configuration=file:config/tools-log4j.properties -XX:MaxGCPauseMillis=100 -XX:InitiatingHeapOccupancyPercent=45 -verbose:gc -Xmx5g -Xms5g -XX:+UseG1GC -XX:+PrintGCDetails -XX:+PrintGCTimeStamps -XX:+PrintGCDateStamps -XX:+PrintTenuringDistribution -server -javaagent:./bin/libs/jmxtrans-agent-1.2.4.jar=config/jmxtrans.xml -cp uReplicator-Worker/target/uReplicator-Worker-1.0.0-SNAPSHOT-jar-with-dependencies.jar kafka.mirrormaker.MirrorMakerWorker --cluster.config config/clusters.properties --consumer_config config/consumer.properties --producer_config config/producer.properties --helix_config config/helix.properties --dstzk_config config/dstzk.propertiess
 ```
 
 
